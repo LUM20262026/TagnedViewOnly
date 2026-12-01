@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-bs-theme="light">
+<html lang="ar" dir="rtl" data-bs-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -501,7 +501,13 @@ main.container-fluid{max-width:1560px;padding:0 40px 40px!important;margin:auto}
 #chartPie{max-height:none!important;height:100%!important;width:100%!important}.chart-frame{width:100%;min-width:0}
 
 </style>
-</head>
+<style id="lum-frame">/* LUM filter frame */
+@property --lfa{syntax:'<angle>';initial-value:0deg;inherits:false}
+.lum-filter-frame{position:relative;border:1px solid transparent!important;box-shadow:0 0 0 1px rgba(242,160,31,.25),0 0 28px rgba(242,160,31,.18),inset 0 0 22px rgba(242,160,31,.06)}
+.lum-filter-frame::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;pointer-events:none;background:conic-gradient(from var(--lfa),#f2a01f,#ffe0a6,#f2a01f 25%,rgba(242,160,31,.15) 45%,#ffbe5c 70%,#f2a01f);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:lfa 6s linear infinite}
+@keyframes lfa{to{--lfa:360deg}}
+@media(prefers-reduced-motion:reduce){.lum-filter-frame::before{animation:none}}
+</style><link rel="stylesheet" href="lum-skin.css"></head>
 
 <body>
 
@@ -590,7 +596,7 @@ main.container-fluid{max-width:1560px;padding:0 40px 40px!important;margin:auto}
 
   <!-- ======== Students ======== -->
   <section data-page="students" hidden>
-    <div class="panel p-3 p-md-4 mb-3">
+    <div class="panel lum-filter-frame p-3 p-md-4 mb-3">
       <div class="row g-2 align-items-end">
         <div class="col-12 col-md-4">
           <label class="form-label">بحث فوري</label>
@@ -606,6 +612,10 @@ main.container-fluid{max-width:1560px;padding:0 40px 40px!important;margin:auto}
         <div class="col-6 col-md-2">
           <label class="form-label">الموقف</label>
           <select id="filterStatus" class="form-select"></select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label">الفرقة</label>
+          <select id="filterYear" class="form-select"><option value="">الكل</option><option value="1">الفرقة الأولى</option><option value="2">الفرقة الثانية</option><option value="3">الفرقة الثالثة</option></select>
         </div>
         <div class="col-6 col-md-2">
           <label class="form-label">ترتيب</label>
@@ -782,7 +792,7 @@ const db = window.__db;
 /* ═══════════ الحالة ═══════════ */
 const State = {
   students: [], filtered: [], page: 1, pageSize: 15,
-  sortBy: 'name', search: '', filterStatus: '', filterCollege: '',
+  sortBy: 'name', search: '', filterStatus: '', filterCollege: '', filterYear: '',
   statusOptions: [], collegeOptions: [], chart: null,
 };
 
@@ -832,7 +842,7 @@ setTimeout(() => $('#splash').classList.add('hide'), 700);
 
 /* ═══════════ Theme ═══════════ */
 (function initTheme(){
-  const saved = localStorage.getItem('theme') || 'light';
+  const saved = localStorage.getItem('theme') || 'dark';
   document.documentElement.setAttribute('data-bs-theme', saved);
   updateThemeIcon(saved);
   $('#btnTheme').addEventListener('click', () => {
@@ -1046,6 +1056,7 @@ function applyFilter(){
     (s.college||'').toLowerCase().includes(q));
   if (fs) arr = arr.filter(s => canonicalStatus(s.status) === canonicalStatus(fs));
   if (fc) arr = arr.filter(s => String(s.college||'').trim() === fc);
+  if (State.filterYear) arr = arr.filter(s => { const p = asciiDigits(String(s.code||'').trim()).slice(0,2); return (p==='24'?'3':p==='25'?'2':p==='26'?'1':'') === State.filterYear; });
   const key = State.sortBy;
   arr.sort((a,b) => String(a[key]||'').localeCompare(String(b[key]||''), 'ar'));
   State.filtered = arr; State.page = 1;
@@ -1263,6 +1274,7 @@ window.App = {
   $('#searchInput').addEventListener('input', (e) => { State.search = e.target.value; renderStudents(); });
   $('#filterStatus').addEventListener('change', (e) => { State.filterStatus = e.target.value; renderStudents(); });
   $('#filterCollege').addEventListener('change', (e) => { State.filterCollege = e.target.value; renderStudents(); });
+  $('#filterYear').addEventListener('change', (e) => { State.filterYear = e.target.value; renderStudents(); });
   $('#sortBy').addEventListener('change', (e) => { State.sortBy = e.target.value; applyFilter(); renderStudentsTable(); });
   $('#btnPrintStudents').addEventListener('click', () => printRows(State.filtered, 'سجلات الطلاب — نتائج البحث'));
   // Reports cards
@@ -1316,5 +1328,6 @@ window.App = {
   (async () => { await loadStudents(); go('dashboard'); })();
 })();
 </script>
+<script src="lum-skin.js"></script>
 </body>
 </html>
